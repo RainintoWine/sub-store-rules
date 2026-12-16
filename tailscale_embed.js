@@ -57,16 +57,24 @@ function main(config) {
     }
   }
 
-  const nameserverPolicy = { ...config.dns["nameserver-policy"] };
-  delete nameserverPolicy["+.ts.net"];
-  nameserverPolicy["+." + tailnet] = "tailscale://" + proxyName;
-  config.dns["nameserver-policy"] = nameserverPolicy;
+  const restPolicy = { ...config.dns["nameserver-policy"] };
+  delete restPolicy["+.ts.net"];
+  delete restPolicy["+." + tailnet];
+  config.dns["nameserver-policy"] = {
+    ["+." + tailnet]: "tailscale://" + proxyName,
+    ...restPolicy
+  };
 
   const tailnetMatchers = new Set([
     "DOMAIN-SUFFIX,ts.net",
     "DOMAIN-SUFFIX," + tailnet,
     "IP-CIDR," + ipv4,
     "IP-CIDR6," + ipv6
+  ]);
+  const windowsTailscaleProcesses = new Set([
+    "PROCESS-NAME,tailscaled.exe",
+    "PROCESS-NAME,tailscale-ipn.exe",
+    "PROCESS-NAME,tailscale.exe"
   ]);
   const embedRules = [
     "DOMAIN-SUFFIX," + tailnet + "," + proxyName,
@@ -75,7 +83,9 @@ function main(config) {
   ];
   const cleanedRules = config.rules.filter(rule => {
     const [type, destination, target] = String(rule).split(",");
-    return !(tailnetMatchers.has(type + "," + destination) && (target === nativeName || target === proxyName));
+    const key = type + "," + destination;
+    if (windowsTailscaleProcesses.has(key)) return false;
+    return !(tailnetMatchers.has(key) && (target === nativeName || target === proxyName));
   });
   config.rules = [...embedRules, ...cleanedRules];
 
