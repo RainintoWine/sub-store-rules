@@ -72,11 +72,7 @@ function main(config) {
     ],
     "nameserver-policy": {
       "geosite:private": "system",
-      "+.ts.net": [
-        "100.100.100.100#Tailscale",
-        "100.100.100.100#tailscale0",
-        "100.100.100.100#DIRECT"
-      ],
+      "+.ts.net": "100.100.100.100#DIRECT",
       "+.bing.com": [
         "https://1.1.1.1/dns-query#🚦节点选择",
         "https://8.8.8.8/dns-query#🚦节点选择"
@@ -378,7 +374,7 @@ function main(config) {
     select("🍎苹果服务", ["🤖人工智能", "🎯全球直连", "🚦节点选择", "👆手动选择", ...allChoices]),
     select("🎮游戏平台", ["🎯全球直连", "🚦节点选择", "👆手动选择", ...allChoices]),
     select("🚇Tailscale", [
-      "🇭🇰香港节点", "DIRECT", "🇯🇵日本节点", "🇸🇬新加坡节点",
+      "DIRECT", "🇭🇰香港节点", "🇯🇵日本节点", "🇸🇬新加坡节点",
       "🚦节点选择", "👆手动选择", "🎯全球直连",
       "♻️自动选择", "🇹🇼台湾节点", "🇺🇸美国节点", "🇰🇷韩国节点",
       preferred, cold
@@ -461,14 +457,17 @@ function main(config) {
     // 按需拒绝非中国目的 IP 的 UDP 443，暂不启用。
     // "AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((GEOIP,CN)))),REJECT",
 
-    // 私有网络固定直连
-    "GEOSITE,private,DIRECT",
-    "GEOIP,private,DIRECT,no-resolve",
-    // Tailscale 尾网域名与 CGNAT/ULA 网段直连（走 Tailscale 虚拟网卡；内嵌端由 tailscale_embed.js 覆盖）
+    // Tailscale 尾网域名与 CGNAT/ULA 网段直连（必须在 private 规则之前，否则会被 GEOSITE/GEOIP,private 拦截）
     "DOMAIN-SUFFIX,ts.net,Tailscale-Direct",
     "IP-CIDR,100.64.0.0/10,Tailscale-Direct,no-resolve",
     "IP-CIDR6,fd7a:115c:a1e0::/48,Tailscale-Direct,no-resolve",
-    // Tailscale 控制面与 DERP 中继独立分流，与日常代理地区解耦
+    // Tailscale 客户端进程直连，避免 TUN 模式下打洞与控制面被劫持
+    "PROCESS-NAME,tailscaled.exe,DIRECT",
+    "PROCESS-NAME,tailscale-ipn.exe,DIRECT",
+    // 私有网络固定直连
+    "GEOSITE,private,DIRECT",
+    "GEOIP,private,DIRECT,no-resolve",
+    // Tailscale 控制面与 DERP 中继独立分流（默认 DIRECT，按需可手动切节点）
     "DOMAIN-SUFFIX,tailscale.com,🚇Tailscale",
     "DOMAIN-SUFFIX,tailscale.io,🚇Tailscale",
     
