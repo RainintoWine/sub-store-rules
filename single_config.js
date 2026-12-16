@@ -41,7 +41,8 @@ function main(config) {
       "TLS": { "ports": [443, 8443] },
       "QUIC": { "ports": [443, 8443] }
     },
-    "skip-domain": ["Mijia Cloud", "dlg.io.mi.com", "+.push.apple.com"]
+    "skip-domain": ["Mijia Cloud", "dlg.io.mi.com", "+.push.apple.com", "+.ts.net"],
+    "skip-dst-address": ["100.64.0.0/10", "fd7a:115c:a1e0::/48"]
   };
 
   config["dns"] = {
@@ -71,8 +72,8 @@ function main(config) {
       "https://1.12.12.12/dns-query#DIRECT"
     ],
     "nameserver-policy": {
+      "+.ts.net": "100.100.100.100#Tailscale-Direct",
       "geosite:private": "system",
-      "+.ts.net": "100.100.100.100#DIRECT",
       "+.bing.com": [
         "https://1.1.1.1/dns-query#🚦节点选择",
         "https://8.8.8.8/dns-query#🚦节点选择"
@@ -464,6 +465,7 @@ function main(config) {
     // Tailscale 客户端进程直连，避免 TUN 模式下打洞与控制面被劫持
     "PROCESS-NAME,tailscaled.exe,DIRECT",
     "PROCESS-NAME,tailscale-ipn.exe,DIRECT",
+    "PROCESS-NAME,tailscale.exe,DIRECT",
     // 私有网络固定直连
     "GEOSITE,private,DIRECT",
     "GEOIP,private,DIRECT,no-resolve",
