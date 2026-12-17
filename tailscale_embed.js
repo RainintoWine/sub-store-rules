@@ -71,21 +71,21 @@ function main(config) {
     "IP-CIDR," + ipv4,
     "IP-CIDR6," + ipv6
   ]);
-  const windowsTailscaleProcesses = new Set([
-    "PROCESS-NAME,tailscaled.exe",
-    "PROCESS-NAME,tailscale-ipn.exe",
-    "PROCESS-NAME,tailscale.exe"
-  ]);
+  const windowsTailscaleProcessMarkers = [
+    "tailscaled.exe",
+    "tailscale-ipn.exe",
+    "tailscale.exe"
+  ];
   const embedRules = [
     "DOMAIN-SUFFIX," + tailnet + "," + proxyName,
     "IP-CIDR," + ipv4 + "," + proxyName + ",no-resolve",
     "IP-CIDR6," + ipv6 + "," + proxyName + ",no-resolve"
   ];
   const cleanedRules = config.rules.filter(rule => {
-    const [type, destination, target] = String(rule).split(",");
-    const key = type + "," + destination;
-    if (windowsTailscaleProcesses.has(key)) return false;
-    return !(tailnetMatchers.has(key) && (target === nativeName || target === proxyName));
+    const raw = String(rule);
+    if (windowsTailscaleProcessMarkers.some(proc => raw.includes(proc))) return false;
+    const [type, destination, target] = raw.split(",");
+    return !(tailnetMatchers.has(type + "," + destination) && (target === nativeName || target === proxyName));
   });
   config.rules = [...embedRules, ...cleanedRules];
 
