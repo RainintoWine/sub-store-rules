@@ -33,6 +33,7 @@ function main(config) {
       proxies.some(proxy => proxy.name === proxyName && proxy.type !== "tailscale")) {
     throw new Error("请为安卓 Tailscale 出站指定可用的英文节点名。");
   }
+  const hasTailscaleGroup = config["proxy-groups"]?.some(group => group.name === "🚇Tailscale");
   config.proxies = [
     ...proxies.filter(proxy => proxy.name !== proxyName && proxy.name !== nativeName),
     {
@@ -40,6 +41,7 @@ function main(config) {
       type: "tailscale",
       hostname,
       "state-dir": stateDir,
+      ...(hasTailscaleGroup ? { "dialer-proxy": "🚇Tailscale" } : {}),
       "accept-routes": false,
       "ip-version": "ipv4",
       udp: true
